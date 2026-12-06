@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os
 import sys
+from pathlib import Path
 
 from PyQt6.QtCore import (
     QMimeData,
@@ -32,11 +33,11 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from excel_modifier import modify_excel
+from excel import modify_xls
 from pdf_modifier import modify_pdf
 from theme import (
-DARK_STYLESHEET,
-LIGHT_STYLESHEET,
+    DARK_STYLESHEET,
+    LIGHT_STYLESHEET,
 )
 
 # Resource paths
@@ -349,12 +350,11 @@ class MainWindow(QMainWindow):
             QApplication.processEvents()
 
             if self.toggle_weight_sheet.isChecked():
-                if self.excel_drop.path:
-                    self._log(f"Entering modify_excel… (source: {self.excel_drop.path})")
-                else:
-                    self._log("Entering modify_excel… (source: Downloads, default)")
+                input_folder = Path.home() / "Downloads"
+                output_folder = Path.home() / "Desktop"
+                self._log(f"Entering modify_xls… ({input_folder} -> {output_folder})")
                 QApplication.processEvents()
-                modify_excel(path=self.excel_drop.path)
+                modify_xls(input_folder, output_folder)
                 self._log("Spreadsheet done.")
                 QApplication.processEvents()
 

@@ -1,3 +1,4 @@
+Python 3.14 (or newer)
 pyinstaller
 PyQt6
 pandas
