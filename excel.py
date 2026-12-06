@@ -1,23 +1,3 @@
-<<<<<<< HEAD
-import io
-import math
-from collections import Counter
-
-import pandas as pd
-from openpyxl import load_workbook
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.utils import get_column_letter
-from openpyxl.worksheet.page import PageMargins
-
-
-def modify_xls(input_folder, output_folder):
-
-    # Constants      A   B   C   D   E   F   G
-    COLUMN_WIDTHS = [12, 11, 9, 12, 13, 13, 22]
-    ROWS_PER_PAGE = 49
-    BOTTOM_OFFSET = 3
-    FIRST_DATA_ROW = 2
-=======
 def modify_xls(input_folder, output_folder):
 
     import io
@@ -37,19 +17,15 @@ def modify_xls(input_folder, output_folder):
     BOTTOM_OFFSET = 3
     FIRST_DATA_ROW = 2
 
->>>>>>> 2cb878d (Added re-written pdf modifier script)
     ACCEPTABLE_VARIETY_STRINGS = ["Kikuyu - Fine Leaf", "Kings Pride"]
     ALLOWED_FORMATS = {".xls", ".xlsx", ".csv"}
 
     # Find latest spreadsheet file
     xls_all = [f for f in input_folder.iterdir() if f.suffix.lower() in ALLOWED_FORMATS]
-<<<<<<< HEAD
-=======
     if not xls_all:
         print("No spreadsheet files found")
         return
 
->>>>>>> 2cb878d (Added re-written pdf modifier script)
     xls_latest = max(xls_all, key=lambda f: f.stat().st_mtime)
     print(f"Modifying {xls_latest.name}")
 
@@ -137,15 +113,13 @@ def modify_xls(input_folder, output_folder):
     tally = Counter()
 
     for r in range(ws.max_row, 1, -1):
-<<<<<<< HEAD
         qty = int(float(str(ws.cell(r, col["QTY"]).value or 0)))
-=======
         try:
             qty = int(float(str(ws.cell(r, col["QTY"]).value or 0).replace(",", "")))
         except ValueError:
             print(f"Row {r}: couldn't read quantity, treating as 0")
             qty = 0
->>>>>>> 2cb878d (Added re-written pdf modifier script)
+
         pallets = split(qty, "maxi" in str(ws.cell(r, col["ROLL TYPE"]).value).lower())
 
         turf = str(ws.cell(r, col["TURF"]).value).strip()
