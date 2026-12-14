@@ -1,5 +1,4 @@
 def modify_xls(input_folder, output_folder):
-
     import io
     import math
     from collections import Counter
@@ -10,18 +9,18 @@ def modify_xls(input_folder, output_folder):
     from openpyxl.utils import get_column_letter
     from openpyxl.worksheet.page import PageMargins
 
-    # Constants      A   B   C   D   E   F   G
-    COLUMN_WIDTHS = [12, 11, 9, 12, 13, 13, 22]
+    # Constants      A   B   C   D   E   F
+    COLUMN_WIDTHS = [14, 14, 14, 15, 13, 24]
 
     ROWS_PER_PAGE = 49
     BOTTOM_OFFSET = 3
     FIRST_DATA_ROW = 2
 
-    ACCEPTABLE_VARIETY_STRINGS = ["Kikuyu - Fine Leaf", "Kings Pride"]
-    ALLOWED_FORMATS = {".xls", ".xlsx", ".csv"}
+    PERMITTED_VARIETY_STRINGS = ["Kikuyu - Fine Leaf", "Kings Pride"]
+    PERMITTED_FORMATS = {".xls", ".xlsx", ".csv"}
 
     # Find latest spreadsheet file
-    xls_all = [f for f in input_folder.iterdir() if f.suffix.lower() in ALLOWED_FORMATS]
+    xls_all = [f for f in input_folder.iterdir() if f.suffix.lower() in PERMITTED_FORMATS]
     if not xls_all:
         print("No spreadsheet files found")
         return
@@ -55,7 +54,7 @@ def modify_xls(input_folder, output_folder):
     # Delete any rows missing the 2 acceptable variety strings
     for row in range(ws.max_row, FIRST_DATA_ROW - 1, -1):
         del_na_value = str(ws.cell(row=row, column=2).value or "").strip().lower()
-        if not any(s.lower() in del_na_value for s in ACCEPTABLE_VARIETY_STRINGS):
+        if not any(s.lower() in del_na_value for s in PERMITTED_VARIETY_STRINGS):
             ws.delete_rows(row)
 
     # Delete unused columns
@@ -63,6 +62,10 @@ def modify_xls(input_folder, output_folder):
     ws.delete_cols(6) # PAL QTY
     ws.delete_cols(5) # Est. KG's
     ws.delete_cols(3) # PAD LOC
+
+    # Send order qty column to the right
+    ws.move_range(f"C1:C{ws.max_row}", cols=ws.max_column - 2)
+    ws.delete_cols(3)
 
     # Add pallet qty column
     col = {c.value: i for i, c in enumerate(ws[1], start=1)}
@@ -150,6 +153,9 @@ def modify_xls(input_folder, output_folder):
         if ws.cell(r, 7).value is None:
             ws.cell(r, 7, " ")
 
+    # Delete roll type row
+    ws.delete_cols(3)
+
     # Apply formatting to whole spreadsheet
     for row in ws.iter_rows(
         min_row=1,
@@ -174,6 +180,12 @@ def modify_xls(input_folder, output_folder):
     for cell in ws[1]:
         cell.fill = PatternFill(start_color="222222", end_color="222222", fill_type="solid")
         cell.font = Font(bold=True, color="FFFFFF")
+
+    # Format maxi pallets to make them stand out
+    for cell in ws["C"]:
+        if cell.value == "MAXI":
+            cell.fill = PatternFill(start_color="222222", end_color="222222", fill_type="solid")
+            cell.font = Font(bold=True, color="FFFFFF")
 
     # Apply column widths
     for i, width in enumerate(COLUMN_WIDTHS, start=1):
