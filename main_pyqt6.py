@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
+import csv
+import datetime
 import os
 import sys
+from pathlib import Path
 
+from openpyxl import Workbook
 from PyQt6.QtCore import (
     QMimeData,
     QRectF,
@@ -16,23 +20,32 @@ from PyQt6.QtGui import (
     QDropEvent,
     QFont,
     QIcon,
+    QIntValidator,
     QMouseEvent,
     QPainter,
     QPaintEvent,
 )
 from PyQt6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
+    QComboBox,
     QFrame,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QPushButton,
     QSizePolicy,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
 from excel_modifier import modify_excel
+from hsheet import generate_hsheet
 from pdf_modifier import modify_pdf
 from theme import (
 DARK_STYLESHEET,
@@ -46,6 +59,45 @@ os.chdir(BASE_DIR)
 def resource_path(relative):
     base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, relative)
+
+# Database
+DATABASE_DIR = Path.home() / "HDB"
+FIELDS = ["Time", "ID", "Variety", "OrderQTY", "PalletQTY", "RollType", "PalletType"]
+VARIETIES = ["Kikuyu", "Sir Walter"]
+PALLET_TYPES = ["H", "Chep", "Loscam"]
+
+def today_path(now: datetime.datetime) -> Path:
+    return DATABASE_DIR / f"HSheet_{now.strftime('%Y_%m_%d')}.csv"
+
+def derive_fields(Variety, OrderQTY, PalletType):
+    """Work out ID, PalletQTY and RollType from the three entered fields."""
+    ID = ""          # TODO: rule for ID
+    PalletQTY = ""   # TODO: rule for PalletQTY
+    RollType = ""    # TODO: rule for RollType
+    return ID, PalletQTY, RollType
+
+def save_row(Variety, OrderQTY, PalletType):
+    ID, PalletQTY, RollType = derive_fields(Variety, OrderQTY, PalletType)
+    DATABASE_DIR.mkdir(exist_ok=True)
+    db_now = datetime.datetime.now(datetime.timezone.utc).astimezone()
+    path = today_path(db_now)
+    new_file = not path.exists()
+    with open(path, "a", newline="") as f:
+        writer = csv.writer(f)
+        if new_file:
+            writer.writerow(FIELDS)
+        writer.writerow([db_now.strftime("%H:%M:%S"), ID, Variety, OrderQTY, PalletQTY, RollType, PalletType])
+
+def read_today() -> list[list[str]]:
+    """All of today's rows, without the Time column."""
+    db_now = datetime.datetime.now(datetime.timezone.utc).astimezone()
+    path = today_path(db_now)
+    if not path.exists():
+        return []
+    with open(path, newline="") as f:
+        reader = csv.reader(f)
+        next(reader, None)  # skip header
+        return [(row + [""] * len(FIELDS))[1:len(FIELDS)] for row in reader if row]
 
 # Toggle Widgets
 class ToggleSwitch(QWidget):
@@ -232,7 +284,7 @@ class MainWindow(QMainWindow):
         self._app = app
         self.setWindowTitle("WeightsUtility3")
         self.setMinimumSize(360, 256)
-        self.resize(512, 420)
+        self.resize(1024, 512)
         self._build_ui()
 
     # UI construction
@@ -244,11 +296,16 @@ class MainWindow(QMainWindow):
         root_layout.setSpacing(0)
 
         root_layout.addWidget(self._build_left_panel(), stretch=1)
-        root_layout.addWidget(self._build_right_panel(), stretch=6)
+        root_layout.addWidget(self._build_center_panel(), stretch=1)
+        root_layout.addWidget(self._build_right_panel(), stretch=1)
 
+        self._refresh_table()   # show any rows already saved today
+
+    # Build Left Panel
     def _build_left_panel(self) -> QWidget:
         panel = QFrame()
         panel.setObjectName("leftPanel")
+        panel.setMaximumWidth(260)   # left panel never grows wider than this
 
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(12, 16, 12, 16)
@@ -277,8 +334,10 @@ class MainWindow(QMainWindow):
         # Toggles
         self.toggle_weight_sheet = ToggleSwitch("Weight Sheet")
         self.toggle_stickers = ToggleSwitch("Stickers")
+        self.toggle_hsheet = ToggleSwitch("HSheet")
+        self.toggle_hstickers = ToggleSwitch("HStickers")
 
-        for tog in (self.toggle_weight_sheet, self.toggle_stickers):
+        for tog in (self.toggle_weight_sheet, self.toggle_stickers, self.toggle_hsheet, self.toggle_hstickers):
             layout.addWidget(tog)
             layout.addSpacing(12)
 
@@ -294,9 +353,158 @@ class MainWindow(QMainWindow):
 
         return panel
 
+    # Bold label helper
+    def _bold_label(self, text: str) -> QLabel:
+        label = QLabel(text)
+        label.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+        return label
+
+    # Build Central Panel
+    def _build_center_panel(self) -> QWidget:
+        center_panel = QFrame()
+        center_panel.setObjectName("center_panel")
+
+        layout = QVBoxLayout(center_panel)
+        layout.setContentsMargins(12, 16, 12, 16)
+        layout.setSpacing(12)
+
+        # Title
+        center_title = QLabel("H Sheet")
+        center_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        center_title.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
+        layout.addWidget(center_title)
+
+        # Box 1: H Ki Totals
+        box1 = QFrame()
+        box1.setObjectName("centerBox")
+        box1_layout = QVBoxLayout(box1)
+        box1_layout.setContentsMargins(12, 12, 12, 12)
+        box1_layout.setSpacing(8)
+
+        row = QHBoxLayout()
+        row.setSpacing(8)
+
+        row.addWidget(self._bold_label("KI Total:"))
+        row.addStretch()                          # pushes the spin box to the right
+
+        self.h_ki_spin = QSpinBox()
+        self.h_ki_spin.setRange(0, 99999)         # max 5 digits
+        self.h_ki_spin.setSingleStep(50)
+        self.h_ki_spin.setFixedWidth(75)          # wide enough for 5 digits plus arrows
+        self.h_ki_spin.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # no focus ring at startup
+        row.addWidget(self.h_ki_spin)
+
+        box1_layout.addLayout(row)
+
+        # Second row: two label + spin box pairs side by side (max 3 digits)
+        row2 = QHBoxLayout()
+        row2.setSpacing(8)
+
+        row2.addWidget(self._bold_label("CHEP:"))
+        self.h_spin_2 = QSpinBox()
+        self.h_spin_2.setRange(0, 99)             # max 3 digits
+        self.h_spin_2.setSingleStep(1)
+        self.h_spin_2.setFixedWidth(40)           # wide enough for 3 digits plus arrows
+        self.h_spin_2.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        row2.addWidget(self.h_spin_2)
+
+        row2.addStretch()                         # spreads the two pairs apart
+
+        row2.addWidget(self._bold_label("LOSCAM:"))
+        self.h_spin_3 = QSpinBox()
+        self.h_spin_3.setRange(0, 99)
+        self.h_spin_3.setSingleStep(1)
+        self.h_spin_3.setFixedWidth(40)
+        self.h_spin_3.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        row2.addWidget(self.h_spin_3)
+
+        box1_layout.addLayout(row2)
+
+        # Box 2: sized to its contents
+        box2 = QFrame()
+        box2.setObjectName("centerBox")
+        box2_layout = QVBoxLayout(box2)
+        box2_layout.setContentsMargins(12, 12, 12, 12)
+        box2_layout.setSpacing(8)
+        # Maxi Total: spin box on the left, label on the right
+        maxi_row = QHBoxLayout()
+        maxi_row.setSpacing(8)
+
+        self.maxi_total_spin = QSpinBox()
+        self.maxi_total_spin.setRange(0, 99999)       # max 5 digits
+        self.maxi_total_spin.setSingleStep(50)
+        self.maxi_total_spin.setFixedWidth(90)
+        self.maxi_total_spin.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        maxi_row.addWidget(self._bold_label("Maxi Total:"))
+        maxi_row.addStretch()                         # pushes the spin box to the right
+        maxi_row.addWidget(self.maxi_total_spin)
+
+        box2_layout.addLayout(maxi_row)
+
+        # Box 3: takes all remaining space
+        box3 = QFrame()
+        box3.setObjectName("centerBox")
+        box3.setMinimumHeight(120)
+        box3_layout = QVBoxLayout(box3)
+        box3_layout.setContentsMargins(12, 12, 12, 12)
+        box3_layout.setSpacing(8)
+        # Entry row: Variety (dropdown), OrderQTY (numbers only), PalletType (dropdown), then +
+        entry_row = QHBoxLayout()
+        entry_row.setSpacing(4)
+
+        self.variety_combo = QComboBox()
+        self.variety_combo.addItems(VARIETIES)
+        self.variety_combo.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        entry_row.addWidget(self.variety_combo)
+
+        self.order_qty_edit = QLineEdit()
+        self.order_qty_edit.setPlaceholderText("OrderQTY")
+        self.order_qty_edit.setValidator(QIntValidator(0, 99999))   # integers only
+        self.order_qty_edit.setMinimumWidth(30)
+        self.order_qty_edit.returnPressed.connect(self._add_entry)  # Enter also adds
+        entry_row.addWidget(self.order_qty_edit)
+
+        self.pallet_combo = QComboBox()
+        self.pallet_combo.addItems(PALLET_TYPES)
+        self.pallet_combo.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        entry_row.addWidget(self.pallet_combo)
+
+        self.add_button = QPushButton("+")
+        self.add_button.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+        self.add_button.setFixedSize(28, 28)
+        self.add_button.setStyleSheet("padding: 0px;")
+        self.add_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.add_button.clicked.connect(self._add_entry)
+        entry_row.addWidget(self.add_button)
+
+        box3_layout.addLayout(entry_row)
+
+        # Table showing today's database rows (no Time column)
+        self.table = QTableWidget(0, len(FIELDS) - 1)
+        self.table.setObjectName("dataTable")
+        self.table.setHorizontalHeaderLabels(FIELDS[1:])
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        v_header = self.table.verticalHeader()
+        if v_header is not None:
+            v_header.setVisible(False)
+        h_header = self.table.horizontalHeader()
+        if h_header is not None:
+            h_header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        box3_layout.addWidget(self.table, stretch=1)
+
+        layout.addWidget(box1, stretch=0)
+        layout.addWidget(box2, stretch=0)
+        layout.addWidget(box3, stretch=1)
+
+        return center_panel
+
+    # Build Right Panel
     def _build_right_panel(self) -> QWidget:
         outer = QFrame()
         outer.setObjectName("rightOuter")
+        outer.setMaximumWidth(320)   # right panel never grows wider than this
 
         outer_layout = QVBoxLayout(outer)
         outer_layout.setContentsMargins(24, 24, 24, 24)
@@ -334,12 +542,47 @@ class MainWindow(QMainWindow):
     def _on_theme_toggled(self, is_dark: bool):
         self._app.setStyleSheet(DARK_STYLESHEET if is_dark else LIGHT_STYLESHEET)
 
+    # Database entry + table
+    def _add_entry(self):
+        order_qty = self.order_qty_edit.text().strip()
+        if not order_qty:
+            self.order_qty_edit.setFocus()           # quantity is required
+            return
+        try:
+            save_row(
+                self.variety_combo.currentText(),
+                int(order_qty),
+                self.pallet_combo.currentText(),
+            )
+        except OSError as e:
+            self._log(f"ERROR: could not save entry: {e}")
+            return
+        self.order_qty_edit.clear()                  # dropdowns keep their selection
+        self.order_qty_edit.setFocus()               # ready for the next entry
+        self._refresh_table()
+
+    def _refresh_table(self):
+        rows = read_today()
+        self.table.setRowCount(len(rows))
+        for r, row in enumerate(rows):
+            for c, value in enumerate(row):
+                self.table.setItem(r, c, QTableWidgetItem(value))
+        self.table.scrollToBottom()                  # newest entry visible
+
+    # Clear spin box focus when clicking empty window space
+    def mousePressEvent(self, a0: QMouseEvent | None) -> None:
+        focused = self.focusWidget()
+        if focused is not None:
+            focused.clearFocus()
+        super().mousePressEvent(a0)
+
     # Path and execution logic
     def _log(self, message: str):
         current = self.terminal.text()
         self.terminal.setText((current + "\n" + message).strip())
 
     def _execute(self):
+        self.h_ki_spin.clearFocus()
         self.terminal.setText("")
         self.go_button.setEnabled(False)
         QApplication.processEvents()

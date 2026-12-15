@@ -11,6 +11,10 @@ QMainWindow, QMainWindow > QWidget {
 QFrame#leftPanel {
     background-color: #2B2B2B;
 }
+QFrame#centerBox {
+    background-color: #2B2B2B;
+    border-radius: 6px;
+}
 QFrame#rightOuter {
     background-color: #1D1E1E;
 }
@@ -30,6 +34,51 @@ QLabel#terminal {
     padding: 10px;
     font-family: "Consolas", "Courier New", monospace;
     font-size: 12px;
+}
+/* --- QSpinBoxes -------------------------------------------------------------*/
+QSpinBox {
+    selection-background-color: FF8000;
+    selection-color: #DCE4EE;
+}
+QTableWidget#dataTable {
+    background-color: #1F1E1E;
+    color: #DCE4EE;
+    border: none;
+    border-radius: 6px;
+    gridline-color: #333333;
+}
+QTableWidget#dataTable::item:selected {
+    background-color: #FF8000;
+    color: #FFFFFF;
+}
+QHeaderView::section {
+    background-color: #333333;
+    color: #DCE4EE;
+    border: none;
+    padding: 4px;
+    font-weight: bold;
+}
+QLineEdit {
+    background-color: #1F1E1E;
+    color: #DCE4EE;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 6px;
+    selection-background-color: #FF8000;
+    selection-color: #FFFFFF;
+}
+QComboBox {
+    background-color: #1F1E1E;
+    color: #DCE4EE;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 6px;
+}
+QComboBox QAbstractItemView {
+    background-color: #2B2B2B;
+    color: #DCE4EE;
+    selection-background-color: #FF8000;
+    selection-color: #FFFFFF;
 }
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 QPushButton {
@@ -109,6 +158,10 @@ QMainWindow, QMainWindow > QWidget {
 QFrame#leftPanel {
     background-color: #E9E6E1;
 }
+QFrame#centerBox {
+    background-color: #FBFAF8;
+    border-radius: 6px;
+}
 QFrame#rightOuter {
     background-color: #EDEAE5;
 }
@@ -129,6 +182,51 @@ QLabel#terminal {
     font-family: "Consolas", "Courier New", monospace;
     font-size: 12px;
     border: 1px solid #DDD9D2;
+}
+/* --- QSpinBoxes -------------------------------------------------------------*/
+QSpinBox {
+    selection-background-color: FF8000;
+    selection-color: #2E2E2E;
+}
+QTableWidget#dataTable {
+    background-color: #E3E0DA;
+    color: #3A3A3A;
+    border: none;
+    border-radius: 6px;
+    gridline-color: #D3CFC7;
+}
+QTableWidget#dataTable::item:selected {
+    background-color: #E07B00;
+    color: #FFFFFF;
+}
+QHeaderView::section {
+    background-color: #D3CFC7;
+    color: #2E2E2E;
+    border: none;
+    padding: 4px;
+    font-weight: bold;
+}
+QLineEdit {
+    background-color: #E3E0DA;
+    color: #2E2E2E;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 6px;
+    selection-background-color: #E07B00;
+    selection-color: #FFFFFF;
+}
+QComboBox {
+    background-color: #1F1E1E;
+    color: #DCE4EE;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 6px;
+}
+QComboBox QAbstractItemView {
+    background-color: #2B2B2B;
+    color: #DCE4EE;
+    selection-background-color: #FF8000;
+    selection-color: #FFFFFF;
 }
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 QPushButton {
