@@ -135,14 +135,14 @@ def modify_xls(input_folder, output_folder):
             ws.cell(r + i, size_c, p)
 
     # Insert pallet totals block as the final rows of the last page
-    TYPES = ("SLIDE", "PLAIN", "PINK", "MAXI")
+    TYPES = ("SLIDE", "TEMP", "PLAIN", "PINK", "MAXI")
     rows = [("TOTALS", *TYPES)] + [
         (v, *(tally[(v, t)] for t in TYPES)) for v in ("Kikuyu", "Kings Pride")
     ]
     page_end = math.ceil((ws.max_row + BOTTOM_OFFSET) / ROWS_PER_PAGE) * ROWS_PER_PAGE
     start = page_end - BOTTOM_OFFSET + 1
     for i, row in enumerate(rows):
-        for c, val in enumerate(row, start=1):      # columns A, B, C, D, E
+        for c, val in enumerate(row, start=1):
             ws.cell(start + i, c, val)
 
     # Add "Weights" column

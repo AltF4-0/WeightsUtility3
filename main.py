@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
 )
 
 from excel import modify_xls
-from pdf_modifier import modify_pdf
+from pdf import modify_pdf
 from theme import (
     DARK_STYLESHEET,
     LIGHT_STYLESHEET,
@@ -43,6 +43,8 @@ from theme import (
 # Resource paths
 BASE_DIR = os.path.expanduser("~")
 os.chdir(BASE_DIR)
+input_folder = Path.home() / "Downloads"
+output_folder = Path.home() / "Desktop"
 
 def resource_path(relative):
     base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
@@ -350,8 +352,6 @@ class MainWindow(QMainWindow):
             QApplication.processEvents()
 
             if self.toggle_weight_sheet.isChecked():
-                input_folder = Path.home() / "Downloads"
-                output_folder = Path.home() / "Desktop"
                 self._log(f"Entering modify_xls… ({input_folder} -> {output_folder})")
                 QApplication.processEvents()
                 modify_xls(input_folder, output_folder)
@@ -362,9 +362,9 @@ class MainWindow(QMainWindow):
                 if self.pdf_drop.path:
                     self._log(f"Entering modify_pdf… (source: {self.pdf_drop.path})")
                 else:
-                    self._log("Entering modify_pdf… (source: Downloads, default)")
+                    self._log(f"Entering modify_pdf… ({input_folder} -> {output_folder})")
                 QApplication.processEvents()
-                modify_pdf(path=self.pdf_drop.path)
+                modify_pdf(input_folder, output_folder)
                 self._log("Stickers done.")
                 QApplication.processEvents()
 
