@@ -1,7 +1,11 @@
-def modify_xls(input_folder, output_folder):
+from pathlib import Path
+
+
+def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None = None):
     import io
     import math
     from collections import Counter
+    from datetime import datetime, timedelta
 
     import pandas as pd
     from openpyxl import load_workbook
@@ -20,12 +24,14 @@ def modify_xls(input_folder, output_folder):
     PERMITTED_FORMATS = {".xls", ".xlsx", ".csv"}
 
     # Find latest spreadsheet file
-    xls_all = [f for f in input_folder.iterdir() if f.suffix.lower() in PERMITTED_FORMATS]
-    if not xls_all:
-        print("No spreadsheet files found")
-        return
-
-    xls_latest = max(xls_all, key=lambda f: f.stat().st_mtime)
+    if input_file is not None:
+        xls_latest = input_file
+    else:
+        xls_all = [f for f in input_folder.iterdir() if f.suffix.lower() in PERMITTED_FORMATS]
+        if not xls_all:
+            print("No spreadsheet files found")
+            return
+        xls_latest = max(xls_all, key=lambda f: f.stat().st_mtime)
     print(f"Modifying {xls_latest.name}")
 
     # Use pandas to convert the .xls file into a .xlsx (held in memory buffer)
@@ -38,10 +44,11 @@ def modify_xls(input_folder, output_folder):
     wb = load_workbook(buf)
     ws = wb.worksheets[0]
 
-    # Extract date from cell C3
+    # Extract date from cell C3, then subtract one day
     date_raw = ws["C3"].value
-    date = date_raw.replace("/", "-")
-    print("Sheet Date:", date)
+    sheet_date = datetime.strptime(date_raw, "%d/%m/%y")
+    date = (sheet_date - timedelta(days=1)).strftime("%d-%m-%y")
+    print("Processing Date:", date)
 
     # Delete header rows
     ws.delete_rows(1, 8)
@@ -207,4 +214,4 @@ def modify_xls(input_folder, output_folder):
     # Save spreadsheet
     output_title = f"WeightSheet_{date}.xlsx"
     wb.save(output_folder / output_title)
-    print("Done!")
+    print("EXIT EXCEL")

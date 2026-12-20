@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from PyQt6.QtCore import (
@@ -46,9 +47,32 @@ os.chdir(BASE_DIR)
 input_folder = Path.home() / "Downloads"
 output_folder = Path.home() / "Desktop"
 
+
 def resource_path(relative):
     base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, relative)
+
+
+# Redirects print() output to the terminal widget, one line at a time
+class LogStream:
+    def __init__(self, log):
+        self._log = log
+        self._buffer = ""
+
+    def write(self, text: str) -> int:
+        self._buffer += text
+        while "\n" in self._buffer:
+            line, self._buffer = self._buffer.split("\n", 1)
+            self._log(line)
+            QApplication.processEvents()
+        return len(text)
+
+    def flush(self) -> None:
+        if self._buffer:
+            self._log(self._buffer)
+            self._buffer = ""
+            QApplication.processEvents()
+
 
 # Toggle Widgets
 class ToggleSwitch(QWidget):
@@ -347,33 +371,37 @@ class MainWindow(QMainWindow):
         self.go_button.setEnabled(False)
         QApplication.processEvents()
 
+        stream = LogStream(self._log)
         try:
-            self._log(f"Working dir: {os.getcwd()}")
-            QApplication.processEvents()
-
-            if self.toggle_weight_sheet.isChecked():
-                self._log(f"Entering modify_xls… ({input_folder} -> {output_folder})")
-                QApplication.processEvents()
-                modify_xls(input_folder, output_folder)
-                self._log("Spreadsheet done.")
+            with redirect_stdout(stream):
+                self._log(f"Working dir: {os.getcwd()}")
                 QApplication.processEvents()
 
-            if self.toggle_stickers.isChecked():
-                if self.pdf_drop.path:
-                    self._log(f"Entering modify_pdf… (source: {self.pdf_drop.path})")
-                else:
-                    self._log(f"Entering modify_pdf… ({input_folder} -> {output_folder})")
-                QApplication.processEvents()
-                modify_pdf(input_folder, output_folder)
-                self._log("Stickers done.")
-                QApplication.processEvents()
+                if self.toggle_weight_sheet.isChecked():
+                    excel_file = Path(self.excel_drop.path) if self.excel_drop.path else None
+                    self._log(f"Entering modify_xls… ({excel_file or input_folder} -> {output_folder})")
+                    QApplication.processEvents()
+                    modify_xls(input_folder, output_folder, input_file=excel_file)
+                    self._log("Spreadsheet done.")
+                    QApplication.processEvents()
+
+                if self.toggle_stickers.isChecked():
+                    pdf_file = Path(self.pdf_drop.path) if self.pdf_drop.path else None
+                    self._log(f"Entering modify_pdf… ({pdf_file or input_folder} -> {output_folder})")
+                    QApplication.processEvents()
+                    modify_pdf(input_folder, output_folder, input_file=pdf_file)
+                    self._log("Stickers done.")
+                    QApplication.processEvents()
 
         except Exception as e:  # noqa: BLE001
             self._log(f"ERROR: {type(e).__name__}: {e}")
 
         finally:
-            self._log("Done.")
+            stream.flush()
+            self.excel_drop.clear()
+            self.pdf_drop.clear()
             self.go_button.setEnabled(True)
+
 
 # Entry point
 if __name__ == "__main__":

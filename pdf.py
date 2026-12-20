@@ -1,4 +1,7 @@
-def modify_pdf(input_folder, output_folder):
+from pathlib import Path
+
+
+def modify_pdf(input_folder: Path, output_folder: Path, input_file: Path | None = None):
     import datetime
     import math
 
@@ -28,12 +31,15 @@ def modify_pdf(input_folder, output_folder):
     COUNT_FONT_SIZE = 56
     WEIGHT_FONT_SIZE = 16
 
-    # Find latest pdf
-    pdf_all = [f for f in input_folder.iterdir() if f.suffix.lower() in PERMITTED_FORMATS]
-    if not pdf_all:
-        print("No PDFs found")
-        return
-    pdf_latest = max(pdf_all, key=lambda f: f.stat().st_mtime)
+    if input_file is not None:
+        pdf_latest = input_file
+    else:
+        pdf_all = [f for f in input_folder.iterdir() if f.suffix.lower() == PERMITTED_FORMATS]
+        if not pdf_all:
+            print("No PDF files found")
+            return
+        pdf_latest = max(pdf_all, key=lambda f: f.stat().st_mtime)
+
     print(f"Modifying {pdf_latest.name}")
 
     # Load into pypdf (Writer)
@@ -126,4 +132,4 @@ def modify_pdf(input_folder, output_folder):
     date = datetime.datetime.now().strftime("%Y_%m_%d")
     output_title = f"Stickers_{date}.pdf"
     pdf_final.write(output_folder / output_title)
-    print("Done!")
+    print("EXIT PDF")
