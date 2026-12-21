@@ -62,7 +62,7 @@ QFrame#dropBox[active="true"] {
     border-color: $accent;
     background-color: rgba(255, 128, 0, 0.15);
 }
-QLabel#dropBoxPath { color: $mid; font-size: 10pt; }
+QLabel#dropBoxPath { color: $drop_text; font-size: 10pt; }
 
 /* Side bar */
 QWidget#sideBar { background: $sidebar; border-right: 1px solid $border; }
@@ -108,10 +108,15 @@ def _shades(win: QColor) -> dict[str, QColor]:
 def window_style() -> str:
     pal = QApplication.palette()
     text = pal.color(QPalette.ColorRole.WindowText)
+
+    def text_alpha(alpha: float) -> str:
+        return f"rgba({text.red()}, {text.green()}, {text.blue()}, {alpha})"
+
     colours = {k: c.name() for k, c in _shades(pal.color(QPalette.ColorRole.Window)).items()}
     return STYLESHEET.substitute(
         ACCENTS,
         **colours,
         mid=pal.color(QPalette.ColorRole.Mid).name(),
-        nav_hover=f"rgba({text.red()}, {text.green()}, {text.blue()}, 0.10)",
+        nav_hover=text_alpha(0.10),
+        drop_text=text_alpha(0.65),
     )

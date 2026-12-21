@@ -5,9 +5,9 @@ from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
-from excel import modify_xls
-from pdf import modify_pdf
-from widgets import DropBox, Terminal, card, heading, make_layout, toggle
+from gui.widgets import DropBox, Terminal, card, heading, make_layout, toggle
+from modifiers.excel import modify_xls
+from modifiers.pdf import modify_pdf
 
 INPUT_DIR = Path.home() / "Downloads"
 OUTPUT_DIR = Path.home() / "Desktop"
@@ -76,10 +76,12 @@ class Page1(QWidget):
                         continue
                     source = Path(drop.path) if drop.path else None
                     print(f"Entering {modify.__name__}… ({source or INPUT_DIR} -> {OUTPUT_DIR})")
-                    modify(INPUT_DIR, OUTPUT_DIR, input_file=source)
-                    print(f"{name} done.")
-        except Exception as e:  # noqa: BLE001
-            print(f"ERROR: {type(e).__name__}: {e}", file=self.terminal)
+                    try:  # a failed job must not stop the others
+                        produced = modify(INPUT_DIR, OUTPUT_DIR, input_file=source)
+                    except Exception as e:  # noqa: BLE001
+                        print(f"ERROR in {name}: {type(e).__name__}: {e}")
+                    else:
+                        print(f"{name} done." if produced else f"{name} skipped.")
         finally:
             self.terminal.flush()
             self.excel_drop.clear()

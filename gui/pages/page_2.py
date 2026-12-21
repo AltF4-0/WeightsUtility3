@@ -1,6 +1,6 @@
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
-from widgets import card, heading, make_layout
+from gui.widgets import card, heading, make_layout
 
 
 # Page 2: blank page to build on

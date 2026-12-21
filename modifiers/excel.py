@@ -1,7 +1,8 @@
 from pathlib import Path
 
 
-def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None = None):
+def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None = None) -> bool:
+    """Returns True if a spreadsheet was written, False if there was nothing to process."""
     import math
     from collections import Counter
     from datetime import datetime, timedelta
@@ -28,7 +29,7 @@ def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None 
         xls_all = [f for f in input_folder.iterdir() if f.suffix.lower() in PERMITTED_FORMATS]
         if not xls_all:
             print("No spreadsheet files found")
-            return
+            return False
         xls_latest = max(xls_all, key=lambda f: f.stat().st_mtime)
     print(f"Modifying {xls_latest.name}")
 
@@ -42,7 +43,12 @@ def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None 
 
     # Extract date from cell C3, then subtract one day
     date_raw = ws["C3"].value
-    sheet_date = datetime.strptime(date_raw, "%d/%m/%y")
+    try:
+        sheet_date = datetime.strptime(str(date_raw), "%d/%m/%y")
+    except ValueError:
+        raise ValueError(
+            f"No valid date found in cell C3 (expected dd/mm/yy, found {date_raw!r})"
+        ) from None
     date = (sheet_date - timedelta(days=1)).strftime("%d-%m-%y")
     print("Processing Date:", date)
 
@@ -212,3 +218,4 @@ def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None 
     output_title = f"WeightSheet_{date}.xlsx"
     wb.save(output_folder / output_title)
     print("EXIT EXCEL")
+    return True

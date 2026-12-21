@@ -1,1 +1,1 @@
-pyinstaller --onefile --windowed --name WeightsUtility3 --add-data "weightsutility3.png:." main.py
+pyinstaller --onefile --windowed --name WeightsUtility3 --paths . --add-data "weightsutility3.png:." gui/main.py

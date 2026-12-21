@@ -1,7 +1,8 @@
 from pathlib import Path
 
 
-def modify_pdf(input_folder: Path, output_folder: Path, input_file: Path | None = None):
+def modify_pdf(input_folder: Path, output_folder: Path, input_file: Path | None = None) -> bool:
+    """Returns True if a PDF was written, False if there was nothing to process."""
     import datetime
     import math
 
@@ -37,7 +38,7 @@ def modify_pdf(input_folder: Path, output_folder: Path, input_file: Path | None 
         pdf_all = [f for f in input_folder.iterdir() if f.suffix.lower() in PERMITTED_FORMATS]
         if not pdf_all:
             print("No PDF files found")
-            return
+            return False
         pdf_latest = max(pdf_all, key=lambda f: f.stat().st_mtime)
 
     print(f"Modifying {pdf_latest.name}")
@@ -133,3 +134,4 @@ def modify_pdf(input_folder: Path, output_folder: Path, input_file: Path | None 
     output_title = f"Stickers_{date}.pdf"
     pdf_final.write(output_folder / output_title)
     print("EXIT PDF")
+    return True

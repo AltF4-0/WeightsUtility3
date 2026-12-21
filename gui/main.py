@@ -16,10 +16,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from page_1 import Page1
-from page_2 import Page2
-from theme import window_style
-from widgets import make_layout
+from gui.pages.page_1 import Page1
+from gui.pages.page_2 import Page2
+from gui.theme import window_style
+from gui.widgets import make_layout
 
 # Side bar button & icon sizes
 BUTTON_SIZE = 56
@@ -33,7 +33,7 @@ PAGES = {
 
 
 def resource_path(relative: str) -> str:
-    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     return os.path.join(base, relative)
 
 
@@ -104,7 +104,7 @@ class MainWindow(QMainWindow):
         super().changeEvent(a0)
 
 
-if __name__ == "__main__":
+def main() -> None:
     os.chdir(Path.home())
 
     app = QApplication(sys.argv)
@@ -114,3 +114,7 @@ if __name__ == "__main__":
     window = MainWindow()
     window.show()
     sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
