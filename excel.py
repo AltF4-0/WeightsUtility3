@@ -2,13 +2,11 @@ from pathlib import Path
 
 
 def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None = None):
-    import io
     import math
     from collections import Counter
     from datetime import datetime, timedelta
 
-    import pandas as pd
-    from openpyxl import load_workbook
+    from openpyxl import Workbook, load_workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
     from openpyxl.worksheet.page import PageMargins
@@ -34,15 +32,13 @@ def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None 
         xls_latest = max(xls_all, key=lambda f: f.stat().st_mtime)
     print(f"Modifying {xls_latest.name}")
 
-    # Use pandas to convert the .xls file into a .xlsx (held in memory buffer)
-    read = pd.read_csv if xls_latest.suffix.lower() == ".csv" else pd.read_excel
-    buf = io.BytesIO()
-    read(xls_latest, header=None).to_excel(buf, header=False, index=False)
-    buf.seek(0)
-
-    # Load spreadsheet into openpyxl
-    wb = load_workbook(buf)
-    ws = wb.worksheets[0]
+    # Copy values only into a fresh workbook (drops the export's leftover formatting)
+    with open(xls_latest, "rb") as f:
+        src = load_workbook(f, read_only=True, data_only=True).worksheets[0]
+        wb = Workbook()
+        ws = wb.worksheets[0]
+        for row in src.iter_rows(values_only=True):
+            ws.append(row)
 
     # Extract date from cell C3, then subtract one day
     date_raw = ws["C3"].value
@@ -200,6 +196,7 @@ def modify_xls(input_folder: Path, output_folder: Path, input_file: Path | None 
 
     # Force A4 page size
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.orientation = ws.ORIENTATION_PORTRAIT
 
     # Set page margins
     ws.page_margins = PageMargins(

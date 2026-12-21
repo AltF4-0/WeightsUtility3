@@ -34,7 +34,7 @@ def modify_pdf(input_folder: Path, output_folder: Path, input_file: Path | None 
     if input_file is not None:
         pdf_latest = input_file
     else:
-        pdf_all = [f for f in input_folder.iterdir() if f.suffix.lower() == PERMITTED_FORMATS]
+        pdf_all = [f for f in input_folder.iterdir() if f.suffix.lower() in PERMITTED_FORMATS]
         if not pdf_all:
             print("No PDF files found")
             return
